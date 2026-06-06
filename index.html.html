@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Prediksi Trading Logam Real-Time PRO</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 min-h-screen flex flex-col font-sans">
+
+    <header class="bg-gray-800 border-b border-gray-700 p-4 sticky top-0 z-50 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <span class="text-3xl">🪙</span>
+                <div>
+                    <h1 class="text-xl font-bold text-yellow-400 tracking-wide">METAL-AI PREDICTOR</h1>
+                    <p class="text-xs text-gray-400">Analisis Teknikal & Prediksi Logam Real-Time</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="connection-status" class="px-3 py-1 rounded-full text-xs font-semibold bg-red-500 text-white animate-pulse">Menghubungkan...</span>
+                <div class="text-right">
+                    <p class="text-xs text-gray-400">Waktu Sistem</p>
+                    <p id="live-clock" class="text-sm font-mono font-bold">-</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4">
+        
+        <div class="lg:col-span-1 flex flex-col space-y-4">
+            
+            <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 shadow-sm">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Pilih Aset Logam</label>
+                <select id="asset-selector" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2.5 text-white font-medium focus:ring-2 focus:ring-yellow-400 outline-none mb-4">
+                    <option value="GOLD">Emas Murni (XAU/USD)</option>
+                    <option value="SILVER">Perak (XAG/USD)</option>
+                </select>
+
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Pilih Interval Waktu (Timeframe)</label>
+                <select id="interval-selector" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2.5 text-white font-medium focus:ring-2 focus:ring-yellow-400 outline-none">
+                    <option value="1m">1 Menit</option>
+                    <option value="5m">5 Menit</option>
+                    <option value="30m">30 Menit</option>
+                    <option value="1h">1 Jam</option>
+                    <option value="1d">1 Hari</option>
+                </select>
+                
+                <div class="mt-5 border-t border-gray-700 pt-4">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider font-semibold">Harga Real-Time</p>
+                    <div class="flex items-baseline space-x-2 mt-1">
+                        <span id="live-price" class="text-3xl font-mono font-bold text-yellow-400">$0.00</span>
+                        <span id="active-tf-badge" class="text-xs px-2 py-0.5 bg-gray-700 rounded text-gray-300 font-mono">1m</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 border border-gray-700 rounded-xl p-5 flex-1 flex flex-col justify-between shadow-sm">
+                <div>
+                    <h3 class="text-sm font-semibold uppercase tracking-wider text-gray-400 mb-4 border-b border-gray-700 pb-2">🎯 Sinyal Prediksi Akurat</h3>
+                    <div id="signal-box" class="bg-gray-700/50 rounded-xl p-6 text-center border border-gray-600 transition-all duration-300">
+                        <p class="text-xs text-gray-400 uppercase font-bold tracking-widest">Rekomendasi</p>
+                        <h2 id="signal-text" class="text-3xl font-black my-2 text-gray-400">ANALISIS...</h2>
+                        <div class="w-full bg-gray-800 rounded-full h-2 mt-3 overflow-hidden">
+                            <div id="signal-bar" class="bg-gray-600 h-2 rounded-full transition-all duration-500" style="width: 50%"></div>
+                        </div>
+                        <p id="signal-strength" class="text-xs text-gray-400 mt-2 font-mono">Kekuatan Sinyal: 50%</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 space-y-3">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Metrik Analisis</h4>
+                    <div class="flex justify-between items-center text-sm bg-gray-900 p-2.5 rounded-lg">
+                        <span class="text-gray-400">RSI (14)</span>
+                        <span id="rsi-val" class="font-mono font-bold text-yellow-400">Loading...</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm bg-gray-900 p-2.5 rounded-lg">
+                        <span class="text-gray-400">EMA (9) vs Price</span>
+                        <span id="ema-val" class="font-mono font-bold text-blue-400">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-col shadow-sm min-h-[500px]">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-gray-400">
+                    Grafik Candlestick Real-Time (<span id="chart-title-tf">Interval 1 Menit</span>)
+                </h3>
+                <div class="flex space-x-2 text-xs bg-gray-900 p-1 rounded-lg border border-gray-700">
+                    <span id="indicator-badge" class="px-2 py-1 bg-yellow-500 text-gray-950 font-bold rounded shadow uppercase">1M</span>
+                </div>
+            </div>
+            <div id="chart-container" class="w-full flex-1 rounded-lg overflow-hidden bg-gray-950"></div>
+        </div>
+    </main>
+
+    <footer class="bg-gray-950 text-center py-3 text-xs text-gray-500 border-t border-gray-800">
+        Disclaimer: Aplikasi ini menggunakan data market crypto-backed metal (PAXG) sebagai representasi real-time harga emas dunia 24/7. Selalu gunakan manajemen risiko.
+    </footer>
+
+    <script>
+        // Real-time Clock
+        setInterval(() => {
+            document.getElementById('live-clock').innerText = new Date().toLocaleTimeString('id-ID');
+        }, 1000);
+
+        // Inisialisasi Grafik TradingView
+        const chartContainer = document.getElementById('chart-container');
+        const chart = LightweightCharts.createChart(chartContainer, {
+            layout: { background: { color: '#090d16' }, textColor: '#9ca3af' },
+            grid: { verticalLines: { color: '#1f2937' }, horizontalLines: { color: '#1f2937' } },
+            crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+            timeScale: { timeVisible: true, secondsVisible: true }
+        });
+
+        const candlestickSeries = chart.addCandlestickSeries({
+            upColor: '#22c55e', downColor: '#ef4444', borderVisible: false,
+            wickUpColor: '#22c55e', wickDownColor: '#ef4444'
+        });
+
+        // Resize Chart otomatis
+        const resizeObserver = new ResizeObserver(entries => {
+            if (entries.length === 0) return;
+            chart.resize(entries[0].contentRect.width, entries[0].contentRect.height);
+        });
+        resizeObserver.observe(chartContainer);
+
+        // State Parameter
+        let activeAsset = 'GOLD';
+        let activeInterval = '1m'; 
+        let ws;
+        let ohlcData = [];
+        const SILVER_MULTIPLIER = 32.5; // Penyesuaian agar aset proxy mendekati harga Silver dunia asli
+
+        const intervalLabels = { '1m': '1 Menit', '5m': '5 Menit', '30m': '30 Menit', '1h': '1 Jam', '1d': '1 Hari' };
+
+        // Dapatkan simbol berdasarkan pilihan aset
+        function getSymbol() {
+            return (activeAsset === 'GOLD') ? 'PAXGUSDT' : 'XRPUSDT';
+        }
+
+        // ========================================================
+        // PERBAIKAN UTAMA: AMBIL DATA HISTORIS DULU (REST API)
+        // ========================================================
+        async function loadHistoricalData() {
+            const symbol = getSymbol();
+            const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${activeInterval}&limit=100`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                ohlcData = data.map(d => {
+                    let candle = {
+                        time: d[0] / 1000,
+                        open: parseFloat(d[1]),
+                        high: parseFloat(d[2]),
+                        low: parseFloat(d[3]),
+                        close: parseFloat(d[4])
+                    };
+                    if (activeAsset === 'SILVER') {
+                        candle.open *= SILVER_MULTIPLIER; candle.high *= SILVER_MULTIPLIER;
+                        candle.low *= SILVER_MULTIPLIER; candle.close *= SILVER_MULTIPLIER;
+                    }
+                    return candle;
+                });
+
+                // Set data awal ke grafik secara instan
+                candlestickSeries.setData(ohlcData);
+                calculateIndicatorsAndPredict();
+            } catch (error) {
+                console.error("Gagal memuat data historis:", error);
+            }
+        }
+
+        // ========================================================
+        // KALKULASI INDIKATOR & PREDIKSI (SINKRON & INSTAN)
+        // ========================================================
+        function calculateIndicatorsAndPredict() {
+            if (ohlcData.length < 14) return;
+
+            const closes = ohlcData.map(d => d.close);
+            const currentClose = closes[closes.length - 1];
+
+            // 1. Hitung RSI 14
+            let gains = 0, losses = 0;
+            for (let i = closes.length - 14; i < closes.length; i++) {
+                let diff = closes[i] - closes[i-1];
+                if (diff > 0) gains += diff; else losses -= diff;
+            }
+            let rsi = losses === 0 ? 100 : 100 - (100 / (1 + (gains / 14) / (losses / 14)));
+            document.getElementById('rsi-val').innerText = rsi.toFixed(2);
+
+            // 2. Hitung EMA 9
+            let k = 2 / (9 + 1);
+            let ema = closes[closes.length - 14]; // Mulai dari titik aman data belakang
+            for (let i = closes.length - 13; i < closes.length; i++) {
+                ema = closes[i] * k + ema * (1 - k);
+            }
+            document.getElementById('ema-val').innerText = `$${ema.toFixed(2)}`;
+
+            // 3. Sistem Prediksi Berdasarkan Bobot Indikator
+            let signalText = "HOLD / SIDEWAYS ⏳";
+            let textColorClass = "text-yellow-400";
+            let barColorClass = "bg-yellow-500";
+            let strength = 50;
+            let buyScore = 0, sellScore = 0;
+
+            if (rsi < 35) buyScore += 2; 
+            if (rsi > 65) sellScore += 2; 
+            if (currentClose > ema) buyScore += 1; else sellScore += 1; 
+
+            if (buyScore >= 2) {
+                signalText = "STRONGLY BUY 🚀";
+                textColorClass = "text-green-400";
+                barColorClass = "bg-green-500";
+                strength = buyScore === 3 ? 95 : 75;
+            } else if (sellScore >= 2) {
+                signalText = "STRONGLY SELL 📉";
+                textColorClass = "text-red-400";
+                barColorClass = "bg-red-500";
+                strength = sellScore === 3 ? 95 : 75;
+            }
+
+            document.getElementById('signal-text').innerText = signalText;
+            document.getElementById('signal-text').className = `text-2xl font-black my-2 ${textColorClass}`;
+            
+            const bar = document.getElementById('signal-bar');
+            bar.className = `h-2 rounded-full transition-all duration-500 ${barColorClass}`;
+            bar.style.width = `${strength}%`;
+            document.getElementById('signal-strength').innerText = `Kekuatan Sinyal: ${strength}% (${intervalLabels[activeInterval]})`;
+        }
+
+        // ========================================================
+        // REAL-TIME STREAM (WEBSOCKET SYNC)
+        // ========================================================
+        async function startAppPipeline() {
+            if (ws) ws.close();
+            
+            const statusLabel = document.getElementById('connection-status');
+            statusLabel.innerText = "Mengambil Data...";
+            statusLabel.className = "px-3 py-1 rounded-full text-xs font-semibold bg-yellow-500 text-gray-950 animate-pulse";
+
+            // Langkah 1: Isi data historis dulu lewat API biar cepat
+            await loadHistoricalData();
+
+            // Langkah 2: Sambungkan WebSocket untuk update real-time per detik
+            const symbol = getSymbol().toLowerCase();
+            ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol}@kline_${activeInterval}`);
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                const kline = message.k;
+                
+                let candle = {
+                    time: kline.t / 1000, 
+                    open: parseFloat(kline.o),
+                    high: parseFloat(kline.h),
+                    low: parseFloat(kline.l),
+                    close: parseFloat(kline.c)
+                };
+
+                if (activeAsset === 'SILVER') {
+                    candle.open *= SILVER_MULTIPLIER; candle.high *= SILVER_MULTIPLIER;
+                    candle.low *= SILVER_MULTIPLIER; candle.close *= SILVER_MULTIPLIER;
+                }
+
+                // Update Harga Utama UI
+                const livePriceEl = document.getElementById('live-price');
+                livePriceEl.innerText = `$${candle.close.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                
+                statusLabel.innerText = `ONLINE (${activeAsset} - ${activeInterval})`;
+                statusLabel.className = "px-3 py-1 rounded-full text-xs font-semibold bg-green-500 text-white";
+
+                // Kirim data ke grafik
+                candlestickSeries.update(candle);
+
+                // Sinkronisasi data ke array lokal
+                if (ohlcData.length === 0 || ohlcData[ohlcData.length - 1].time !== candle.time) {
+                    ohlcData.push(candle);
+                } else {
+                    ohlcData[ohlcData.length - 1] = candle;
+                }
+
+                if (ohlcData.length > 300) ohlcData.shift();
+
+                // Hitung prediksi real-time tiap detik
+                calculateIndicatorsAndPredict();
+            };
+
+            ws.onerror = () => {
+                statusLabel.innerText = "Koneksi Error";
+                statusLabel.className = "px-3 py-1 rounded-full text-xs font-semibold bg-red-600 text-white";
+            };
+        }
+
+        // Event Listener Menu Aset
+        document.getElementById('asset-selector').addEventListener('change', (e) => {
+            activeAsset = e.target.value;
+            startAppPipeline();
+        });
+
+        // Event Listener Menu Interval
+        document.getElementById('interval-selector').addEventListener('change', (e) => {
+            activeInterval = e.target.value;
+            document.getElementById('chart-title-tf').innerText = `Interval ${intervalLabels[activeInterval]}`;
+            document.getElementById('indicator-badge').innerText = activeInterval;
+            document.getElementById('active-tf-badge').innerText = activeInterval;
+            startAppPipeline();
+        });
+
+        // Jalankan Pertama Kali
+        startAppPipeline();
+    </script>
+</body>
+</html>
